@@ -45,21 +45,21 @@ O objetivo é continuar essa evolução até obter uma aplicação full-stack, c
 
 ## 🚀 Tecnologias utilizadas
 
+
 <div align="center">
 
-![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
-![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
-![Pydantic](https://img.shields.io/badge/Pydantic-E92063?style=for-the-badge&logo=pydantic&logoColor=white)
-![Pytest](https://img.shields.io/badge/Pytest-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white)
+  <img
+    src="assets/tecnologias-pixel-art.png"
+    alt="Insígnias pixel art das tecnologias utilizadas"
+    width="960"
+  />
 
-![OpenAPI](https://img.shields.io/badge/OpenAPI-6BA539?style=for-the-badge&logo=openapiinitiative&logoColor=white)
-![Uvicorn](https://img.shields.io/badge/Uvicorn-4051B5?style=for-the-badge)
-![HTTPX](https://img.shields.io/badge/HTTPX-35495E?style=for-the-badge)
-![Git](https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white)
-![GitHub](https://img.shields.io/badge/GitHub-181717?style=for-the-badge&logo=github&logoColor=white)
+  <p>
+    <sub>Insígnias das tecnologias utilizadas no projeto.</sub>
+  </p>
 
 </div>
+
 
 | Tecnologia | Aplicação no projeto |
 |---|---|
