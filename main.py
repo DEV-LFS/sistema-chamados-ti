@@ -195,7 +195,6 @@ def atualizar_status():
         "4": "Fechado"
     }
 
-    
     novo_status = status_disponiveis.get(opcao)
 
     if novo_status is None:
@@ -223,12 +222,6 @@ def atualizar_status():
             """,
             (novo_status, id_chamado)
         )
-
-    print(
-        f"\nStatus do chamado {id_chamado} "
-        f"atualizado para '{novo_status}'."
-    )
-
 
     print(
         f"\nStatus do chamado {id_chamado} "
