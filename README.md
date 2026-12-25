@@ -1,4 +1,3 @@
-
 <div align="center">
 
 # 🛠️ Sistema de Chamados de TI
@@ -8,11 +7,13 @@
   alt="Apresentação animada do Sistema de Chamados de TI"
 />
 
-**Sistema para gerenciamento de chamados técnicos, desenvolvido como projeto de portfólio em Engenharia de Software.**
+**Registre, consulte e acompanhe chamados de suporte pelo terminal ou pela API REST.**
 
 [![Status](https://img.shields.io/badge/Status-Em_Desenvolvimento-40C3D6?style=for-the-badge)](https://github.com/DEV-LFS/sistema-chamados-ti)
-[![Testes](https://img.shields.io/badge/Testes_Locais-21_Aprovados-238636?style=for-the-badge&logo=pytest&logoColor=white)](https://github.com/DEV-LFS/sistema-chamados-ti)
-[![API](https://img.shields.io/badge/API-REST-0047F7?style=for-the-badge)](https://github.com/DEV-LFS/sistema-chamados-ti)
+[![Testes locais](https://img.shields.io/badge/Testes_Locais-43_Aprovados-238636?style=for-the-badge&logo=pytest&logoColor=white)](tests/)
+[![API](https://img.shields.io/badge/API-REST-0047F7?style=for-the-badge)](api.py)
+
+[Como executar](#execucao) · [Regras de transição](#regras) · [Endpoints](#endpoints) · [Testes](#testes) · [Histórico](#historico)
 
 </div>
 
@@ -20,13 +21,9 @@
 
 ## 📌 Sobre o projeto
 
-O **Sistema de Chamados de TI** é uma aplicação para registrar, consultar, acompanhar e gerenciar solicitações de suporte técnico.
+O **Sistema de Chamados de TI** é um projeto de portfólio em Engenharia de Software desenvolvido em Python. A API REST, construída com FastAPI, e o terminal compartilham o banco SQLite e as regras de atualização dos chamados.
 
-O projeto foi criado para aplicar, na prática, conceitos de **Engenharia de Software, desenvolvimento back-end, persistência de dados, APIs REST, validação de informações e testes automatizados**.
-
-Inicialmente desenvolvido como uma aplicação executada pelo terminal, o sistema evoluiu para utilizar banco de dados SQLite e uma API REST construída com FastAPI.
-
-O objetivo é continuar essa evolução até obter uma aplicação full-stack, com interface web integrada ao back-end.
+Um chamado começa em `Aberto` e passa por `Em andamento` e `Resolvido` antes do fechamento. Se alguém tentar fechar um chamado recém-aberto, a API responde com `HTTP 409` e mantém o status original. O terminal recusa a mesma operação e informa o motivo.
 
 ### 🎯 Objetivos
 
@@ -39,12 +36,11 @@ O objetivo é continuar essa evolução até obter uma aplicação full-stack, c
 - Evoluir gradualmente para uma aplicação full-stack.
 - Documentar a evolução do projeto no GitHub.
 
-> **Escopo atual:** projeto educacional e de portfólio. A API funciona localmente, mas ainda não possui autenticação, autorização de usuários ou preparação completa para uso em produção.
+> **Escopo atual** — Aplicação educacional para execução local. A autenticação, as permissões de usuários e a interface web estão planejadas.
 
 ---
 
 ## 🚀 Tecnologias utilizadas
-
 
 <div align="center">
 
@@ -59,7 +55,6 @@ O objetivo é continuar essa evolução até obter uma aplicação full-stack, c
   </p>
 
 </div>
-
 
 | Tecnologia | Aplicação no projeto |
 |---|---|
@@ -76,7 +71,7 @@ O objetivo é continuar essa evolução até obter uma aplicação full-stack, c
 
 ---
 
-## ⚙️ Funcionalidades implementadas
+## ⚙️ Funcionalidades
 
 | Funcionalidade | Descrição | Situação |
 |---|---|---|
@@ -87,7 +82,7 @@ O objetivo é continuar essa evolução até obter uma aplicação full-stack, c
 | Excluir chamado | Remove um registro | ✅ |
 | Persistência SQLite | Armazena os dados localmente | ✅ |
 | Validação de entrada na API | Verifica os dados recebidos | ✅ |
-| Regras de transição | Restringe mudanças de status | ✅ |
+| Regras de transição | API e terminal validam as mudanças de status com a mesma função | ✅ |
 | Tratamento HTTP | Retorna códigos apropriados | ✅ |
 | Swagger/OpenAPI | Documentação automática | ✅ |
 | Testes automatizados | Verificação da API e do terminal | ✅ |
@@ -97,9 +92,11 @@ O objetivo é continuar essa evolução até obter uma aplicação full-stack, c
 
 ---
 
+<a id="regras"></a>
+
 ## 🔄 Fluxo dos chamados
 
-Os chamados seguem um fluxo de estados definido pelas regras de negócio.
+O chamado avança uma etapa por vez. É permitido solicitar novamente o status atual, inclusive depois do fechamento.
 
 ```mermaid
 flowchart LR
@@ -113,22 +110,18 @@ flowchart LR
 
 ### Regras de transição
 
-| Status atual | Próximo status permitido |
-|---|---|
-| Aberto | Em andamento |
-| Em andamento | Resolvido |
-| Resolvido | Fechado |
-| Fechado | Nenhum novo estado |
+A [API](api.py) e o [terminal](main.py) usam a mesma função `transicao_permitida()`, definida em [`status_rules.py`](status_rules.py). Antes de gravar o novo status, as duas interfaces verificam se a mudança é permitida.
 
-Regras adicionais:
+A linha indica o status atual e a coluna indica o destino. Os números correspondem às opções do menu do terminal.
 
-- É permitido solicitar novamente o status atual.
-- Saltos indevidos entre estados são bloqueados.
-- Chamados fechados não podem ser reabertos nessa versão.
-- A API retorna `HTTP 409 Conflict` para transições proibidas.
-- Transições rejeitadas não devem alterar o estado armazenado.
+| Status atual | 1 · Aberto | 2 · Em andamento | 3 · Resolvido | 4 · Fechado |
+|---|---|---|---|---|
+| Aberto | Manter | Avançar | Recusar | Recusar |
+| Em andamento | Recusar | Manter | Avançar | Recusar |
+| Resolvido | Recusar | Recusar | Manter | Avançar |
+| Fechado | Recusar | Recusar | Recusar | Manter |
 
-As regras estão definidas em `status_rules.py`. A consolidação completa de sua utilização entre API e terminal está em revisão.
+Uma transição recusada preserva o status gravado no banco. A API retorna `HTTP 409 Conflict` quando o destino existe, mas a mudança é proibida. Se o valor informado estiver fora dos quatro status aceitos, a API retorna `HTTP 422`.
 
 ---
 
@@ -136,6 +129,9 @@ As regras estão definidas em `status_rules.py`. A consolidação completa de su
 
 ```text
 sistema-chamados-ti/
+│
+├── assets/
+│   └── tecnologias-pixel-art.png
 │
 ├── tests/
 │   ├── test_api.py
@@ -155,9 +151,10 @@ sistema-chamados-ti/
 |---|---|
 | `api.py` | Endpoints, modelos, validações e operações da API |
 | `main.py` | Interface interativa executada pelo terminal |
-| `status_rules.py` | Definição reutilizável das regras de transição |
+| `status_rules.py` | Regras de transição compartilhadas pela API e pelo terminal |
+| `assets/tecnologias-pixel-art.png` | Insígnias das tecnologias usadas no projeto |
 | `tests/test_api.py` | Testes automatizados da API REST |
-| `tests/test_main.py` | Testes automatizados do terminal |
+| `tests/test_main.py` | Testes de entradas do terminal, transições de status e persistência no SQLite |
 | `requirements.txt` | Dependências Python do projeto |
 | `.gitignore` | Exclusão de arquivos locais do versionamento |
 | `README.md` | Documentação do projeto |
@@ -200,6 +197,8 @@ A tabela é criada automaticamente pela aplicação quando necessário.
 
 ---
 
+<a id="endpoints"></a>
+
 ## 🌐 Endpoints da API
 
 A API disponibiliza seis endpoints.
@@ -213,16 +212,16 @@ A API disponibiliza seis endpoints.
 | PATCH | `/chamados/{id_chamado}/status` | Atualizar status |
 | DELETE | `/chamados/{id_chamado}` | Excluir chamado |
 
-### Exemplo: criar um chamado
+### Criar um chamado
 
-**Requisição:**
+**Requisição**
 
 ```http
 POST /chamados
 Content-Type: application/json
 ```
 
-**Corpo JSON:**
+**Corpo JSON**
 
 ```json
 {
@@ -235,16 +234,18 @@ Content-Type: application/json
 
 A API cadastra o chamado com status inicial `Aberto` e retorna o registro criado com HTTP 201.
 
-### Exemplo: atualizar o status
+### Atualizar o status
 
-**Requisição:**
+O exemplo usa o chamado de ID `1`. Ao testar, use o `id` retornado na criação do seu chamado.
+
+**Requisição**
 
 ```http
 PATCH /chamados/1/status
 Content-Type: application/json
 ```
 
-**Corpo JSON:**
+**Corpo JSON**
 
 ```json
 {
@@ -254,11 +255,9 @@ Content-Type: application/json
 
 Se a transição for válida, o registro é atualizado e a API retorna HTTP 200.
 
-### Exemplo: transição proibida
+### Transição proibida
 
-Caso um chamado esteja `Fechado` e seja solicitada sua alteração para `Aberto`, a API retorna:
-
-**HTTP 409 Conflict**
+Se o chamado já estiver `Fechado`, solicitar `Aberto` resulta em **HTTP 409 Conflict**. O chamado continua fechado.
 
 ```json
 {
@@ -278,54 +277,45 @@ Caso um chamado esteja `Fechado` e seja solicitada sua alteração para `Aberto`
 
 ---
 
-## 🧪 Testes automatizados
+<a id="testes"></a>
 
-O projeto utiliza Pytest para validar o comportamento das funcionalidades.
+## 🧪 Testes automatizados
 
 <div align="center">
 
-![Testes](https://img.shields.io/badge/Pytest-21_Testes_Aprovados-238636?style=for-the-badge&logo=pytest&logoColor=white)
+![Testes locais com Pytest](https://img.shields.io/badge/Pytest-43_Testes_Aprovados-238636?style=for-the-badge&logo=pytest&logoColor=white)
 
 </div>
 
-### Última execução local validada
+### Resultado da execução local
 
-| Categoria | Casos aprovados |
-|---|---:|
-| API REST | 18 |
-| Interface de terminal | 3 |
-| **Total** | **21** |
+| Interface | Casos aprovados | O que os testes verificam |
+|---|---:|---|
+| [API REST](tests/test_api.py) | 18 | Operações CRUD, validação de dados, códigos HTTP e transições de status |
+| [Terminal](tests/test_main.py) | 25 | 16 combinações de status, 5 casos de ID inválido ou inexistente e 4 opções inválidas |
+| **Total** | **43** | **0 falhas** |
 
-Os testes abrangem:
+Das 16 combinações de status, **3 avançam o chamado, 4 mantêm o estado atual e 9 são proibidas**. Os testes consultam o SQLite após cada tentativa e verificam se o terminal imprime a confirmação uma única vez nas operações permitidas.
 
-- Funcionamento e operações CRUD da API.
-- Validação de dados e respostas HTTP.
-- Atualização válida de status.
-- Bloqueio de reabertura de chamados fechados.
-- Rejeição de saltos de etapas.
-- Repetição do mesmo status.
-- Sete casos parametrizados de transições inválidas.
-- Validação de transições na interface de terminal.
+Cada teste usa um banco SQLite temporário. O Pytest executa separadamente os cenários definidos com `@pytest.mark.parametrize`.
 
-Os testes utilizam bancos SQLite temporários, evitando modificar o banco principal.
-
-> Os 21 testes foram aprovados localmente. A execução automática por GitHub Actions ainda não foi implementada.
+> A execução local de referência do commit [`e9c883a`](https://github.com/DEV-LFS/sistema-chamados-ti/commit/e9c883a3c3b4670532f7ecf2e51e798e6c35eada) terminou com **43 testes aprovados e 1 aviso de depreciação do Starlette**. Os selos registram esse resultado local. A integração com GitHub Actions está planejada.
 
 ### Executar os testes
 
-No terminal, dentro da pasta do projeto:
+Com as dependências instaladas, execute a suíte completa na raiz do projeto pelo PowerShell.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -v
 ```
 
-Para executar somente os testes da API:
+**Apenas os testes da API**
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest tests/test_api.py -v
 ```
 
-Para executar somente os testes do terminal:
+**Apenas os testes do terminal**
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest tests/test_main.py -v
@@ -333,14 +323,13 @@ Para executar somente os testes do terminal:
 
 ---
 
+<a id="execucao"></a>
+
 ## 💻 Como executar o projeto
 
 ### Pré-requisitos
 
-- Python instalado.
-- Git instalado.
-- Terminal ou PowerShell.
-- Editor de código, como VS Code.
+Os comandos abaixo usam Git e Python no PowerShell do Windows. A execução de referência usou Python 3.14.0.
 
 ### 1. Clonar o repositório
 
@@ -349,7 +338,7 @@ git clone https://github.com/DEV-LFS/sistema-chamados-ti.git
 cd sistema-chamados-ti
 ```
 
-Enquanto o Pull Request de transições estiver em desenvolvimento, utilize a branch:
+Para reproduzir a versão do [Pull Request #1](https://github.com/DEV-LFS/sistema-chamados-ti/pull/1), selecione a branch de desenvolvimento.
 
 ```powershell
 git switch feature/status-transitions
@@ -373,23 +362,15 @@ py -m venv .venv
 .\.venv\Scripts\python.exe -m uvicorn api:app --reload
 ```
 
-A API estará disponível em:
-
-`http://127.0.0.1:8000`
+O servidor local responde em [http://127.0.0.1:8000](http://127.0.0.1:8000).
 
 ### 5. Acessar a documentação
 
-**Swagger UI:**
-
-`http://127.0.0.1:8000/docs`
-
-**ReDoc:**
-
-`http://127.0.0.1:8000/redoc`
+Com o servidor ativo, abra o [Swagger UI](http://127.0.0.1:8000/docs) para executar requisições ou consulte os modelos de dados e as respostas no [ReDoc](http://127.0.0.1:8000/redoc).
 
 ### 6. Executar a versão de terminal
 
-Em outro terminal, na pasta do projeto:
+O menu funciona de forma independente da API. Se o servidor estiver em execução, abra outro terminal na raiz do projeto.
 
 ```powershell
 .\.venv\Scripts\python.exe main.py
@@ -399,9 +380,9 @@ O menu permite criar, listar, consultar, atualizar e excluir chamados.
 
 ---
 
-## 📈 Histórico de evolução
+<a id="historico"></a>
 
-O desenvolvimento foi realizado progressivamente.
+## 📈 Histórico de evolução
 
 | Etapa | Evolução |
 |---|---|
@@ -417,23 +398,27 @@ O desenvolvimento foi realizado progressivamente.
 | 10 | Testes de transições inválidas e HTTP 409 |
 | 11 | Integração das regras à versão de terminal |
 | 12 | Expansão da suíte para 21 testes locais |
+| 13 | Centralização das regras de status usadas pela API e pelo terminal |
+| 14 | Correção da confirmação duplicada e teste de regressão |
+| 15 | Reutilização de uma fixture e de funções auxiliares nos testes do terminal |
+| 16A | Testes de IDs e opções inválidas no terminal, totalizando 30 casos na suíte |
+| 16B | Testes das 16 combinações de status, totalizando 43 casos na suíte |
 
-### Desenvolvimento incremental
+### Teste de regressão da mensagem duplicada
 
-O objetivo não é apenas apresentar uma aplicação funcionando, mas registrar decisões, melhorias, testes e correções durante sua evolução.
-
-O histórico de commits e Pull Requests documenta esse processo.
+Ao avançar um chamado para `Em andamento`, o terminal mostrava a confirmação duas vezes. O SQLite recebia apenas uma atualização. O teste [`test_terminal_permite_transicao_valida`](tests/test_main.py) já conferia o status salvo. Agora também conta as ocorrências da mensagem com `saida.count(...)` e falha se a confirmação aparecer mais de uma vez.
 
 ---
 
-## 🧭 Próximas melhorias
+## 🧭 Plano de desenvolvimento
 
 ### Back-end
 
-- [ ] Finalizar a centralização das regras de negócio.
-- [ ] Refatorar fixtures dos testes.
-- [ ] Ampliar validações de entrada no terminal.
-- [ ] Revisar consistência das atualizações concorrentes.
+- [x] Compartilhar as regras de transição de status entre a API e o terminal.
+- [x] Refatorar a preparação dos testes do terminal com uma fixture.
+- [x] Testar as 16 combinações de status e as entradas inválidas do terminal.
+- [ ] Padronizar as validações de criação de chamados na API e no terminal.
+- [ ] Evitar que atualizações simultâneas sobrescrevam uma alteração recente no mesmo chamado.
 - [ ] Implementar filtros por categoria, prioridade e status.
 - [ ] Adicionar paginação à listagem.
 - [ ] Avaliar autenticação e permissões.
